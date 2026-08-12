@@ -272,8 +272,8 @@
           <input type="password" id="loginPassword" name="password" placeholder="••••••••" autocomplete="current-password">
           <span class="form__error" id="err-loginPassword"></span>
         </div>
-        <button type="button" class="modal__link modal__link--right" id="forgotPasswordLink">Forgot password?</button>
         <button type="submit" class="btn btn--gold btn--wide">Log In</button>
+        <button type="button" class="modal__link" id="forgotPasswordLink">Forgot password?</button>
       </form>
 
       <form class="authform" id="signupForm" hidden novalidate>
@@ -298,11 +298,10 @@
       <p class="modal__note" id="authNote" role="status" aria-live="polite"></p>
     </div>
 
-    <!-- Forgot password: request reset link -->
+    <!-- Forgot password: request reset email -->
     <div id="forgotView" hidden>
       <h3 class="modal__title">Reset your password</h3>
-      <p class="modal__subtext">Enter the email on your account and we'll send you a link to reset your password.</p>
-
+      <p class="modal__sub">Enter your account email and we'll send you a link to set a new password.</p>
       <form class="authform" id="forgotForm" novalidate>
         <div class="form__row">
           <label for="forgotEmail">Email</label>
@@ -310,17 +309,14 @@
           <span class="form__error" id="err-forgotEmail"></span>
         </div>
         <button type="submit" class="btn btn--gold btn--wide">Send Reset Link</button>
+        <button type="button" class="modal__link" id="backToLoginLink">Back to Log In</button>
       </form>
-
       <p class="modal__note" id="forgotNote" role="status" aria-live="polite"></p>
-      <button type="button" class="modal__link" id="backToLoginLink">← Back to Log In</button>
     </div>
 
-    <!-- Reset password: reached via the emailed link -->
+    <!-- Reset password: set a new password (opened via emailed link) -->
     <div id="resetView" hidden>
       <h3 class="modal__title">Choose a new password</h3>
-      <p class="modal__subtext">You're verified — set a new password for your account.</p>
-
       <form class="authform" id="resetForm" novalidate>
         <div class="form__row">
           <label for="resetPassword">New password</label>
@@ -334,7 +330,6 @@
         </div>
         <button type="submit" class="btn btn--gold btn--wide">Update Password</button>
       </form>
-
       <p class="modal__note" id="resetNote" role="status" aria-live="polite"></p>
     </div>
 
