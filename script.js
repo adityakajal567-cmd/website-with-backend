@@ -3,12 +3,12 @@
    ============================================ */
 
 // ---- WhatsApp number (digits only, with country code, no + or spaces) ----
-const WHATSAPP_NUMBER = "919034224533";
+const WHATSAPP_NUMBER = "447823590526";
 
 // ---- Supabase config ----
 // Fill these in from your Supabase project: Settings -> API
-const SUPABASE_URL = "https://sgfmeyapxrfcoqmgpeok.supabase.co"; // e.g. https://xxxxxxxx.supabase.co
-const SUPABASE_ANON_KEY = "sb_publishable_iSaY-UnKM30MtfdHGQr6cg_1dj-HkO8"; // the "anon public" key, safe for browser use
+const SUPABASE_URL = "YOUR_SUPABASE_PROJECT_URL"; // e.g. https://xxxxxxxx.supabase.co
+const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY"; // the "anon public" key, safe for browser use
 
 let supabaseClient = null;
 if (
@@ -34,6 +34,8 @@ const accountBtnLabel = document.getElementById("accountBtnLabel");
 const accountBtnMobile = document.getElementById("accountBtnMobile");
 
 const authView = document.getElementById("authView");
+const forgotView = document.getElementById("forgotView");
+const resetView = document.getElementById("resetView");
 const accountView = document.getElementById("accountView");
 const accountEmail = document.getElementById("accountEmail");
 const logoutBtn = document.getElementById("logoutBtn");
@@ -43,6 +45,19 @@ const loginForm = document.getElementById("loginForm");
 const signupForm = document.getElementById("signupForm");
 const authNote = document.getElementById("authNote");
 const authTitle = document.getElementById("authTitle");
+
+const forgotPasswordLink = document.getElementById("forgotPasswordLink");
+const backToLoginLink = document.getElementById("backToLoginLink");
+const forgotForm = document.getElementById("forgotForm");
+const forgotNote = document.getElementById("forgotNote");
+const resetForm = document.getElementById("resetForm");
+const resetNote = document.getElementById("resetNote");
+
+// All the mutually-exclusive panels the modal can show.
+const modalViews = { auth: authView, forgot: forgotView, reset: resetView, account: accountView };
+function showModalView(name) {
+  Object.entries(modalViews).forEach(([key, el]) => { el.hidden = key !== name; });
+}
 
 function openAuthModal() {
   authModal.classList.add("is-open");
@@ -64,11 +79,9 @@ if (accountBtn) accountBtn.addEventListener("click", async () => {
   const { data } = await supabaseClient.auth.getSession();
   if (data.session) {
     accountEmail.textContent = data.session.user.email;
-    authView.hidden = true;
-    accountView.hidden = false;
+    showModalView("account");
   } else {
-    authView.hidden = false;
-    accountView.hidden = true;
+    showModalView("auth");
   }
   openAuthModal();
 });
@@ -94,6 +107,7 @@ authTabs.forEach((tab) => {
     signupForm.hidden = isLogin;
     authTitle.textContent = isLogin ? "Welcome back" : "Create your account";
     authNote.textContent = "";
+    showModalView("auth");
     // Clear any validation state left over from the other form
     [loginFields, signupFields].forEach((group) => {
       Object.values(group).forEach((f) => {
@@ -102,6 +116,104 @@ authTabs.forEach((tab) => {
       });
     });
   });
+});
+
+// ---- Forgot password: request a reset email ----
+forgotPasswordLink.addEventListener("click", () => {
+  forgotNote.textContent = "";
+  document.getElementById("forgotEmail").value = document.getElementById("loginEmail").value;
+  showModalView("forgot");
+});
+backToLoginLink.addEventListener("click", () => {
+  forgotNote.textContent = "";
+  showModalView("auth");
+});
+
+forgotForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const emailInput = document.getElementById("forgotEmail");
+  const errEl = document.getElementById("err-forgotEmail");
+  const message = validateEmailValue(emailInput.value);
+  errEl.textContent = message;
+  emailInput.classList.toggle("is-invalid", Boolean(message));
+  if (message) return;
+
+  if (!supabaseClient) {
+    forgotNote.style.color = "#E08A8A";
+    forgotNote.textContent = "Password reset isn't set up yet — add your Supabase keys in script.js.";
+    return;
+  }
+
+  const email = emailInput.value.trim();
+  const btn = forgotForm.querySelector("button[type=submit]");
+  btn.disabled = true;
+  forgotNote.style.color = "";
+  forgotNote.textContent = "Sending reset link...";
+
+  // Supabase emails the user a link back to this same page with a
+  // one-time recovery token; onAuthStateChange below catches it and
+  // opens the "choose a new password" view automatically.
+  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + window.location.pathname,
+  });
+  btn.disabled = false;
+
+  // Supabase doesn't reveal whether the email exists either way, so we
+  // always show the same success message regardless of `error`.
+  forgotNote.style.color = "";
+  forgotNote.textContent = "If an account exists for that email, a reset link is on its way. Check your inbox.";
+  forgotForm.reset();
+});
+
+// ---- Reset password: reached via the emailed recovery link ----
+resetForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const passInput = document.getElementById("resetPassword");
+  const confirmInput = document.getElementById("resetPasswordConfirm");
+  const passErr = document.getElementById("err-resetPassword");
+  const confirmErr = document.getElementById("err-resetPasswordConfirm");
+
+  const passMessage = !passInput.value
+    ? "Please create a new password."
+    : passInput.value.length < 6
+      ? "Use at least 6 characters."
+      : "";
+  const confirmMessage = confirmInput.value !== passInput.value ? "Passwords don't match." : "";
+
+  passErr.textContent = passMessage;
+  passInput.classList.toggle("is-invalid", Boolean(passMessage));
+  confirmErr.textContent = confirmMessage;
+  confirmInput.classList.toggle("is-invalid", Boolean(confirmMessage));
+  if (passMessage || confirmMessage) return;
+
+  if (!supabaseClient) {
+    resetNote.style.color = "#E08A8A";
+    resetNote.textContent = "Password reset isn't set up yet — add your Supabase keys in script.js.";
+    return;
+  }
+
+  const btn = resetForm.querySelector("button[type=submit]");
+  btn.disabled = true;
+  resetNote.style.color = "";
+  resetNote.textContent = "Updating password...";
+
+  const { error } = await supabaseClient.auth.updateUser({ password: passInput.value });
+  btn.disabled = false;
+
+  if (error) {
+    resetNote.style.color = "#E08A8A";
+    resetNote.textContent = error.message;
+    return;
+  }
+
+  resetNote.style.color = "";
+  resetNote.textContent = "Password updated — you're logged in.";
+  resetForm.reset();
+  const { data } = await supabaseClient.auth.getSession();
+  if (data.session) {
+    accountEmail.textContent = data.session.user.email;
+    setTimeout(() => showModalView("account"), 900);
+  }
 });
 
 // ---- Field-level validation (mirrors the enquiry form's pattern) ----
@@ -235,8 +347,7 @@ loginForm.addEventListener("submit", async (e) => {
   authNote.style.color = "";
   authNote.textContent = "";
   accountEmail.textContent = data.user.email;
-  authView.hidden = true;
-  accountView.hidden = false;
+  showModalView("account");
   loginForm.reset();
 });
 
@@ -288,8 +399,7 @@ signupForm.addEventListener("submit", async (e) => {
   }
   authNote.textContent = "";
   accountEmail.textContent = data.user.email;
-  authView.hidden = true;
-  accountView.hidden = false;
+  showModalView("account");
   signupForm.reset();
 });
 
@@ -310,7 +420,17 @@ async function refreshAccountUI() {
 }
 if (supabaseClient) {
   refreshAccountUI();
-  supabaseClient.auth.onAuthStateChange(() => refreshAccountUI());
+  supabaseClient.auth.onAuthStateChange((event) => {
+    refreshAccountUI();
+    // Fired when the visitor lands back on the site via the password-reset
+    // email link — Supabase has already verified the token for us.
+    if (event === "PASSWORD_RECOVERY") {
+      resetNote.textContent = "";
+      resetForm.reset();
+      showModalView("reset");
+      openAuthModal();
+    }
+  });
 }
 
 // ---- Footer year ----

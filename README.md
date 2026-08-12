@@ -101,6 +101,26 @@ Supabase stores and hashes them securely on its own.
 4. That's it — no extra table, no extra keys. New users appear under
    **Authentication → Users** in the Supabase dashboard.
 
+### Forgot password
+
+There's now a "Forgot password?" link on the Log In tab. It:
+
+1. Asks for the visitor's email and calls Supabase's password-reset email.
+2. The email links back to your own site with a one-time recovery token.
+3. The site detects that automatically and pops the auth modal open on a
+   "choose a new password" screen — no separate reset page needed.
+
+**One-time setup required:** Supabase only allows redirecting back to URLs
+you've explicitly allow-listed.
+- Go to **Authentication → URL Configuration** in your Supabase project.
+- Add your site's URL(s) to **Redirect URLs** — e.g. `https://your-site.pages.dev`
+  and, if you use one, your custom domain and `http://localhost:*` for local
+  testing. The site sends people back to whatever page they clicked the link
+  from, so the origin just needs to be in this list.
+
+If you skip this step, Supabase will send the reset email but the link will
+be rejected when clicked.
+
 Signed-up users aren't linked to the enquiries table by default — they're
 just accounts for now (e.g. so future features like "my orders" or "saved
 measurements" have someone to belong to). If you want enquiries tied to a
