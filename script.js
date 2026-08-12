@@ -3,7 +3,7 @@
    ============================================ */
 
 // ---- WhatsApp number (digits only, with country code, no + or spaces) ----
-const WHATSAPP_NUMBER = "447823590526";
+const WHATSAPP_NUMBER = "919034224533";
 
 // ---- Supabase config ----
 // Fill these in from your Supabase project: Settings -> API
